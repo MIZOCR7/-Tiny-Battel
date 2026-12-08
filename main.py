@@ -1,24 +1,40 @@
 import pygame, os, sys
 from settings import WIDTH, HEIGHT
 from player import Player
+from support import loading_monsters, loading_player_sheets
+from monsters import Monster
 
 
 pygame.init() 
 
+clock = pygame.time.Clock()
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Tiny Battel")  
 
-player_image = pygame.image.load('assets/characters/knight/_idle.png')
-player = Player(player_image, None)
+
+
 
 def main():
+  player_sheets = loading_player_sheets()
+  monster_sheets = loading_monsters()
+  
+  all_sprites = pygame.sprite.Group()
+  player = Player((200, 500), player_sheets, all_sprites)
+  
   while True:
+    dt = clock.tick(60) / 1000.
+    
     for event in pygame.event.get():
       if event.type == pygame.QUIT:
         sys.exit() 
         break
-      
+    
+    all_sprites.update(dt)
+    
+    screen.fill((30, 30, 35))
+    all_sprites.draw(screen)
+    
     pygame.display.update()
   
   pygame.quit()
