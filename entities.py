@@ -11,7 +11,7 @@ class AnimatedSprites(pygame.sprite.Sprite):
       } 
       self.state = list(sheets.keys())[0] 
     else:
-      self.animations = {"default": self.slice_sheet(sheets)}
+      self.animations = {"default": self.slice_sheet(sheets)} 
       self.state = 'default' 
     
     self.animation_speed = animation_speed
@@ -21,17 +21,27 @@ class AnimatedSprites(pygame.sprite.Sprite):
     self.rect = self.image.get_rect(midbottom=pos)
   
   
-  def slice_sheet(self, sheet):
+  def slice_sheet(self, sheet, scale=2):
     mask = pygame.mask.from_surface(sheet)
     rects = mask.get_bounding_rects()
     rects.sort(key=lambda r: (r.y // 32, r.x))
-    return [sheet.subsurface(rect) for rect in rects] 
+    frames = []
+    for rect in rects:
+      frame = sheet.subsurface(rect)
+      if scale != 1:
+        frame = pygame.transform.scale(frame, (rect.width * scale, rect.height * scale))
+      frames.append(frame)
+    return frames
+ 
   
   
-  def set_state(self, new_state):
+  def set_state(self, new_state, loop=True):
     if new_state != self.state and new_state in self.animations:
       self.state = new_state
       self.frame_index = 0 
+      self.loop = loop
+      self.animation_finished = False 
+  
   
   def animate(self, dt):
     current_frames = self.animations[self.state]

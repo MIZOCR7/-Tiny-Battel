@@ -22,8 +22,9 @@ def main():
   all_sprites = pygame.sprite.Group()
   player = Player((200, 500), player_sheets, all_sprites)
   
+  
   while True:
-    dt = clock.tick(60) / 1000.
+    dt = clock.tick(60) / 1000 
     
     for event in pygame.event.get():
       if event.type == pygame.QUIT:
@@ -32,7 +33,7 @@ def main():
     
     all_sprites.update(dt)
     
-    screen.fill((30, 30, 35))
+    screen.fill((30, 30, 35)) 
     all_sprites.draw(screen)
     
     pygame.display.update()

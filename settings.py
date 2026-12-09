@@ -5,7 +5,7 @@ HEIGHT = 720
 
 
 
-player_states = ['Attack', 'Death', 'Idle', 'Run', 'Take Hit'] 
+player_states = ['Attack', 'Death', 'Idle', 'Run', 'Take Hit', 'Jump'] 
 
 Monsters_states = {
   'flying eye': ['Attack', 'Death', 'Flight', 'Take Hit'],
