@@ -2,47 +2,145 @@ import pygame
 from entities import AnimatedSprites
 from settings import MONSTERS_SPEEDS, MONSTERS_HEALTH, WIDTH, HEIGHT
 from support import loading_monsters
+import math
 
 
 class Monster(AnimatedSprites):
-  def __init__(self, pos, monster_sheets, groups, monster_type='skeleton1', animation_speed=10): 
+  def __init__(self, pos, player, monster_sheets, groups, monster_type='skeleton1', animation_speed=10): 
     super().__init__(pos, monster_sheets[monster_type], groups, animation_speed) 
     
-    self.set_state('Run') 
+    self.set_state('Idle') 
     self.pos = pygame.math.Vector2(self.rect.midbottom) 
     self.monster_type = monster_type
     self.gravity = 750
     
     self.speed = MONSTERS_SPEEDS[monster_type] 
+    self.health = MONSTERS_HEALTH[monster_type] 
     
-    self.direction = 1 
-    self.on_ground = True
-    self.y_vel = 10 
+    self.check_rect = pygame.Rect(100, 80, 150, 100)
+    
+    self.player = player 
+    
+    self.direction = -1 
+    self.facing_right = False 
+    self.on_ground = True 
+    self.y_vel = 0 
     self.floor_y = 700 
     self.on_ground = True 
-  
-  def skeletons_movement(self, dt):
-    pass 
+    self.timer = 0 
     
+    self.is_flying = monster_type in ('flying eye',) 
+    if self.is_flying:
+      self.hover_y = 500 
+      self.pos.y = self.hover_y 
+      
+    self.behaviors = {
+      'skeleton1': self.ai_patrol_chase,
+      'skeleton2': self.ai_agressive_rusher,
+      'goblin': self.ai_leap_charger,
+      'flying eye': self.ai_swoop_flyer,
+      'mushroom': self.ai_ambush_tank,
+    }
+    
+    self.change_state('Run') 
+    
+  
+  def change_state(self, new_state):
+    if getattr(self, 'state', None) != new_state:
+      self.set_state(new_state) 
+      
+  def distance_to_player(self):
+    dx = self.player.rect.centerx - self.rect.centerx 
+    dy = self.player.rect.centery - self.rect.centery 
+    
+    return dx, dy  
+  
+  def ai_patrol_chase(self, dt):
+    
+    dx, _ = self.distance_to_player() 
+    if abs(dx) < 55:
+      self.direction = 0
+      self.change_state('Attack') 
+    elif abs(dx) < 250:
+      self.direction = 1 if dx > 0 else -1
+      self.change_state('Run') 
+    else:
+      if self.rect.right >= WIDTH - 20:
+        self.direction = -1 
+      elif self.rect.left <= 20:
+        self.direction = 1
+      self.change_state('Run') 
+      
+  def ai_agressive_rusher(self, dt):
+    dx, _ = self.distance_to_player() 
+    if abs(dx) < 50:
+      self.direction = 0
+      self.change_state('Attack') 
+    else:
+      self.direction = 1 if dx > 0 else -1 
+      self.change_state('Run') 
+  
+  def ai_leap_charger(self, dt): 
+    dx, _ = self.distance_to_player() 
+    
+    self.timer += dt
+    if abs(dx) < 300:
+      self.direction = 1 if dx > 0 else -1 
+      if self.on_ground and self.timer >= 1.4: 
+        self.y_vel = -340 
+        self.on_ground = False 
+        self.timer = 0
+      self.change_state('Run') 
+    else:
+      self.direction = 0
+      self.change_state('Idle')    
+      
+  def ai_swoop_flyer(self, dt):
+    dx, _ = self.distance_to_player()
+    self.timer += dt * 4 
+    self.direction = 1 if dx > 0 else -1 
+    
+    target_y = self.player.rect.centery if abs(dx) < 180 else self.hover_y + math.sin(self.timer) * 35
+    self.pos.y += (target_y - self.pos.y) * 3 * dt 
+    self.change_state('Run') 
+  
+  def ai_ambush_tank(self, dt):
+    dx, _ = self.distance_to_player()
+    if abs(dx) < 55:
+      self.direction = 0
+      self.change_state('Attack') 
+    elif abs(dx) < 160:
+      self.direction = 1 if dx > 0 else -1
+      self.change_state('Run') 
+    else:
+      self.direction = 0
+      self.change_state('Idle') 
+  
+  
   
   def move(self, dt):
-    self.pos.x += self.direction * self.speed * dt + 0.5
-    self.rect.midbottom = (round(self.pos.x), round(self.pos.y))   
+    if self.direction != 0:
+      self.facing_right = self.direction > 0
     
-      
-    self.y_vel += self.gravity * dt
-    self.pos.y += self.y_vel * dt   
+    self.pos.x += self.direction * self.speed * dt 
+    half_w = self.rect.width // 2 
+    self.pos.x = max(half_w, min(WIDTH - half_w, self.pos.x)) 
     
-    if self.pos.y >= self.floor_y:
-      self.pos.y = self.floor_y
-      self.y_vel = 0
-      self.on_ground = True 
+    if not self.is_flying: 
+      self.y_vel += self.gravity * dt
+      self.pos.y += self.y_vel * dt
+      if self.pos.y >= self.floor_y:
+        self.pos.y = self.floor_y
+        self.y_vel = 0
+        self.on_ground = True 
     
     self.rect.midbottom = (round(self.pos.x), round(self.pos.y)) 
+    
   
   def update(self, dt):
+    behavoir = self.behaviors.get(self.monster_type, self.ai_patrol_chase)
+    behavoir(dt) 
     self.move(dt)
-    self.skeletons_movement(dt)
     super().update(dt)       
   
   

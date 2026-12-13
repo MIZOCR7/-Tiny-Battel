@@ -22,8 +22,12 @@ def main():
   all_sprites = pygame.sprite.Group() 
   player = Player((200, 500), player_sheets, all_sprites) 
   
-  monster1 = Monster((200, 0), monster_sheets, all_sprites, monster_type='skeleton1')
-  monster2 = Monster((400, 0), monster_sheets, all_sprites, monster_type='goblin')
+  monster1 = Monster((200, 0), player, monster_sheets, all_sprites, monster_type='skeleton1')
+  monster2 = Monster((400, 0), player, monster_sheets, all_sprites, monster_type='goblin')
+  monster3 = Monster((600, 0), player, monster_sheets, all_sprites, monster_type='skeleton2')
+  monster4 = Monster((800, 0), player, monster_sheets, all_sprites, monster_type='flying eye')
+  monster5 = Monster((1000, 0), player, monster_sheets, all_sprites, monster_type='mushroom') 
+  
   
   
   

@@ -12,16 +12,17 @@ MONSTERS_STATES = {
   'goblin': ['Attack', 'Death', 'Idle', 'Run', 'Take Hit'],
   'mushroom': ['Attack', 'Death', 'Idle', 'Run', 'Take Hit'],
   'skeleton1': ['Attack', 'Death', 'Idle', 'Shield', 'Take Hit', 'Run'],
-  'skeleton2': ['Attack', 'Dead', 'Hit', "idle", 'React', 'Run'], 
+  'skeleton2': ['Attack', 'Dead', 'Hit', "Idle", 'React', 'Run'], 
 }
 
 MONSTERS_SPEEDS = {
-  'flying eye': 260,
-  'goblin': 3, 
-  'mushroom': 1,
-  'skeleton1': 5,
-  'skeleton2': 5, 
-} 
+  'flying eye': 120 - 50,
+  'goblin': 250 - 50,
+  'mushroom': 60 - 50,
+  'skeleton1': 130 - 50,
+  'skeleton2': 180 - 50,
+}
+
 
 MONSTERS_HEALTH = {
   'flying eye': 4,
