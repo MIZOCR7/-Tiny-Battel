@@ -1,18 +1,22 @@
 import pygame
 from entities import AnimatedSprites
-from settings import MONSTERS_SPEEDS, MONSTERS_HEALTH, WIDTH, HEIGHT
-from support import loading_monsters
+from settings import MONSTERS_SPEEDS, MONSTERS_HEALTH, WIDTH
 import math
 
 
 class Monster(AnimatedSprites):
-  def __init__(self, pos, player, monster_sheets, groups, monster_type='skeleton1', animation_speed=10): 
+  def __init__(
+    self, pos, player, monster_sheets, groups, monster_type='skeleton1',
+    animation_speed=10, terrain_tiles=None, world_bounds=(0, WIDTH)
+  ):
     super().__init__(pos, monster_sheets[monster_type], groups, animation_speed) 
     
     self.set_state('Idle') 
     self.pos = pygame.math.Vector2(self.rect.midbottom) 
     self.monster_type = monster_type
     self.gravity = 750
+    self.terrain_tiles = terrain_tiles or []
+    self.world_bounds = world_bounds
     
     self.speed = MONSTERS_SPEEDS[monster_type] 
     self.health = MONSTERS_HEALTH[monster_type] 
@@ -23,10 +27,8 @@ class Monster(AnimatedSprites):
     
     self.direction = -1 
     self.facing_right = False 
-    self.on_ground = True 
+    self.on_ground = False
     self.y_vel = 0 
-    self.floor_y = 700 
-    self.on_ground = True 
     self.timer = 0 
     
     
@@ -39,8 +41,7 @@ class Monster(AnimatedSprites):
     
     self.is_flying = monster_type in ('flying eye',) 
     if self.is_flying:
-      self.hover_y = 500 
-      self.pos.y = self.hover_y 
+      self.hover_y = self.pos.y
       
     self.behaviors = {
       'skeleton1': self.ai_patrol_chase,
@@ -77,9 +78,9 @@ class Monster(AnimatedSprites):
       self.direction = 1 if dx > 0 else -1
       self.change_state('Run') 
     else:
-      if self.rect.right >= WIDTH - 20:
+      if self.rect.right >= self.world_bounds[1] - 20:
         self.direction = -1 
-      elif self.rect.left <= 20:
+      elif self.rect.left <= self.world_bounds[0] + 20:
         self.direction = 1
       self.change_state('Run') 
       
@@ -135,17 +136,19 @@ class Monster(AnimatedSprites):
       self.facing_right = self.direction > 0
     
     self.pos.x += self.direction * self.speed * dt 
-    
-    if not self.is_flying: 
-      self.y_vel += self.gravity * dt
-      self.pos.y += self.y_vel * dt
-      if self.pos.y >= self.floor_y:
-        self.pos.y = self.floor_y
-        self.y_vel = 0
-        self.on_ground = True 
-    
+
     self.rect.midbottom = (round(self.pos.x), round(self.pos.y)) 
     self.hitbox.midbottom = self.rect.midbottom 
+
+    if not self.is_flying:
+      for tile in self.terrain_tiles:
+        if self.hitbox.colliderect(tile):
+          if self.direction > 0:
+            self.hitbox.right = tile.left
+          elif self.direction < 0:
+            self.hitbox.left = tile.right
+          self.rect.midbottom = self.hitbox.midbottom
+          self.pos.x = self.rect.midbottom[0]
         
     player_box = getattr(self.player, 'hitbox', self.player.rect) 
     if (self.hitbox.colliderect(player_box)
@@ -156,9 +159,28 @@ class Monster(AnimatedSprites):
         self.hitbox.left = player_box.right 
         
     self.pos.x = self.hitbox.midbottom[0]
-    self.pos.x = max(0, min(WIDTH, self.pos.x))
+    self.pos.x = max(self.world_bounds[0], min(self.world_bounds[1], self.pos.x))
     self.rect.midbottom = (round(self.pos.x), round(self.pos.y))
     self.hitbox.midbottom = self.rect.midbottom 
+
+    if not self.is_flying:
+      self.on_ground = False
+      self.y_vel += self.gravity * dt
+      self.pos.y += self.y_vel * dt
+      self.rect.midbottom = (round(self.pos.x), round(self.pos.y))
+      self.hitbox.midbottom = self.rect.midbottom
+
+      for tile in self.terrain_tiles:
+        if self.hitbox.colliderect(tile):
+          if self.y_vel > 0:
+            self.hitbox.bottom = tile.top
+            self.y_vel = 0
+            self.on_ground = True
+          elif self.y_vel < 0:
+            self.hitbox.top = tile.bottom
+            self.y_vel = 0
+          self.rect.midbottom = self.hitbox.midbottom
+          self.pos.y = self.rect.midbottom[1]
     
     
     

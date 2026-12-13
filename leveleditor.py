@@ -1,4 +1,6 @@
 import pygame, sys, json, os
+from entities import AnimatedSprites
+from support import loading_monsters, loading_player_sheets, loading_props, loading_terrain_tiles
 
 
 pygame.init()
@@ -15,51 +17,45 @@ clock = pygame.time.Clock()
 screen = pygame.display.set_mode((WIDTH, HEIGHT)) 
 pygame.display.set_caption("Level Editor") 
 
-def load_grid_tileset(image_path, tile_size):
-    sheet = pygame.image.load(image_path).convert_alpha()
-    width, height = sheet.get_size()
-    tiles = {}
-    
-    index = 0
-    for y in range(0, height, tile_size):
-      for x in range(0, width, tile_size):
-        rect = pygame.Rect(x, y, tile_size, tile_size)
-        tile = sheet.subsurface(rect)
-        
-        if tile.get_bounding_rect().width > 0:
-            tiles[f"tile_{index}"] = tile
-            index += 1
-                
-    return tiles
-  
-
-def load_irregular_sprites(image_path):
-    sheet = pygame.image.load(image_path).convert_alpha() 
-    mask = pygame.mask.from_surface(sheet)
-    
-    rects = mask.get_bounding_rects()
-    
-    rects.sort(key=lambda r: (r.y // 32, r.x)) 
-    
-    sprites = {}
-    for index, rect in enumerate(rects):
-        sprites[f"prop_{index}"] = sheet.subsurface(rect)
-    
-    return sprites
-
-props_dict = load_irregular_sprites("assets/world/design.png")
-terrain_dict = load_grid_tileset("assets/world/ground.png", tile_size=TILE_SIZE)
+props_dict = loading_props()
+terrain_dict = loading_terrain_tiles(TILE_SIZE)
+monster_sheets = loading_monsters()
+monster_previews = {}
+for monster_type, sheets in monster_sheets.items():
+    preview = AnimatedSprites((0, 0), sheets, pygame.sprite.Group())
+    preview.set_state('Idle')
+    preview.animate(0)
+    monster_previews[monster_type] = preview.image
+player_preview_sprite = AnimatedSprites((0, 0), loading_player_sheets(), pygame.sprite.Group())
+player_preview_sprite.set_state('Idle')
+player_preview_sprite.animate(0)
+player_preview = player_preview_sprite.image
 
 terrain_keys = list(terrain_dict.keys())
 prop_keys = list(props_dict.keys()) 
+monster_keys = list(monster_previews.keys())
 
   
 
-def save_level(placed_terrain, placed_props, filename="level_1.json"):
+def save_level(
+    placed_terrain,
+    placed_props,
+    filename="level_1.json",
+    placed_monsters=None,
+    placed_player=None
+):
     data = {
         "tile_size": TILE_SIZE,
         "terrain": {f"{x},{y}": name for (x, y), name in placed_terrain.items()},
-        "props": [{"name": name, "x": x, "y": y} for name, x, y in placed_props]
+        "props": [{"name": name, "x": x, "y": y} for name, x, y in placed_props],
+        "monsters": [
+            {"type": name, "x": x, "y": y}
+            for name, x, y in (placed_monsters or [])
+        ],
+        "player": (
+            {"x": placed_player[0], "y": placed_player[1]}
+            if placed_player is not None else None
+        )
     }
     with open(filename, "w") as f:
         json.dump(data, f, indent=2)
@@ -69,7 +65,7 @@ def save_level(placed_terrain, placed_props, filename="level_1.json"):
 def load_level(filename="level_1.json"):
     if not os.path.exists(filename):
         print("No save file found!")
-        return {}, []
+        return {}, [], [], (200, 500)
     with open(filename, "r") as f:
         data = json.load(f)
     
@@ -79,8 +75,14 @@ def load_level(filename="level_1.json"):
         loaded_terrain[(x, y)] = name
         
     loaded_props = [(p["name"], p["x"], p["y"]) for p in data.get("props", [])]
+    loaded_monsters = [(m["type"], m["x"], m["y"]) for m in data.get("monsters", [])]
+    player_data = data.get("player")
+    loaded_player = (
+        (player_data["x"], player_data["y"])
+        if player_data else (200, 500)
+    )
     print(f"Level loaded from {filename}!")
-    return loaded_terrain, loaded_props
+    return loaded_terrain, loaded_props, loaded_monsters, loaded_player
 
 
 def draw_grid(camera_x, camera_y):
@@ -96,10 +98,14 @@ def draw_grid(camera_x, camera_y):
 def main():
   placed_terrain = {}
   placed_props = []
+  placed_monsters = []
+  placed_player = (200, 500)
   
   mode = 'terrain'
   terrain_idx = 0
   prop_idx = 0
+  monster_idx = 0
+  modes = ('terrain', 'prop', 'monster', 'player')
   camera_x = 0
   camera_y = 0
   dragging = False
@@ -118,23 +124,34 @@ def main():
         sys.exit()
       if event.type == pygame.KEYDOWN:
         if event.key == pygame.K_TAB:
-          mode = 'prop' if mode == 'terrain' else 'terrain'
+          mode = modes[(modes.index(mode) + 1) % len(modes)]
         elif event.key == pygame.K_s:
-          save_level(placed_terrain, placed_props)
+          save_level(
+            placed_terrain,
+            placed_props,
+            placed_monsters=placed_monsters,
+            placed_player=placed_player
+          )
         elif event.key == pygame.K_l:
-          placed_terrain, placed_props = load_level() 
+          placed_terrain, placed_props, placed_monsters, placed_player = load_level()
       
       if event.type == pygame.MOUSEWHEEL:
         if mode == 'terrain' and terrain_keys:
           terrain_idx = (terrain_idx + event.y) % len(terrain_keys)
         if mode == 'prop' and prop_keys:
           prop_idx = (prop_idx + event.y) % len(prop_keys)
+        if mode == 'monster' and monster_keys:
+          monster_idx = (monster_idx + event.y) % len(monster_keys)
       
       if event.type == pygame.MOUSEBUTTONDOWN:
         if event.button == 2:
           dragging = True
         elif event.button == 1 and mode == 'prop' and prop_keys:
           placed_props.append((prop_keys[prop_idx], world_x, world_y))
+        elif event.button == 1 and mode == 'monster' and monster_keys:
+          placed_monsters.append((monster_keys[monster_idx], world_x, world_y))
+        elif event.button == 1 and mode == 'player':
+          placed_player = (world_x, world_y)
         elif event.button == 3 and mode == 'prop':
           for i in range(len(placed_props) -1 , -1, -1):
             name, px, py = placed_props[i] 
@@ -142,6 +159,19 @@ def main():
             if rect.collidepoint(mx, my):
               placed_props.pop(i)
               break 
+        elif event.button == 3 and mode == 'monster':
+          for i in range(len(placed_monsters) - 1, -1, -1):
+            name, px, py = placed_monsters[i]
+            rect = monster_previews[name].get_rect(midbottom=(px - camera_x, py - camera_y))
+            if rect.collidepoint(mx, my):
+              placed_monsters.pop(i)
+              break
+        elif event.button == 3 and mode == 'player' and placed_player:
+          rect = player_preview.get_rect(
+            midbottom=(placed_player[0] - camera_x, placed_player[1] - camera_y)
+          )
+          if rect.collidepoint(mx, my):
+            placed_player = None
       if event.type == pygame.MOUSEBUTTONUP and event.button == 2:
         dragging = False
       if event.type == pygame.MOUSEMOTION and dragging:
@@ -177,6 +207,16 @@ def main():
       screen_x, screen_y = x - camera_x, y - camera_y
       if viewport.colliderect(props_dict[name].get_rect(topleft=(screen_x, screen_y))):
         screen.blit(props_dict[name], (screen_x, screen_y))
+    for name, x, y in placed_monsters:
+      screen_x, screen_y = x - camera_x, y - camera_y
+      preview = monster_previews[name]
+      if viewport.colliderect(preview.get_rect(midbottom=(screen_x, screen_y))):
+        screen.blit(preview, preview.get_rect(midbottom=(screen_x, screen_y)))
+    if placed_player:
+      screen_x, screen_y = placed_player[0] - camera_x, placed_player[1] - camera_y
+      player_rect = player_preview.get_rect(midbottom=(screen_x, screen_y))
+      if viewport.colliderect(player_rect):
+        screen.blit(player_preview, player_rect)
 
     if mode == 'terrain' and terrain_keys:
       preview = terrain_dict[terrain_keys[terrain_idx]].copy()
@@ -188,13 +228,23 @@ def main():
       preview.set_alpha(150)
       screen.blit(preview, (mx, my))
       current_item = prop_keys[prop_idx]
+    elif mode == 'monster' and monster_keys:
+      preview = monster_previews[monster_keys[monster_idx]].copy()
+      preview.set_alpha(150)
+      screen.blit(preview, preview.get_rect(midbottom=(mx, my)))
+      current_item = monster_keys[monster_idx]
+    elif mode == 'player':
+      preview = player_preview.copy()
+      preview.set_alpha(150)
+      screen.blit(preview, preview.get_rect(midbottom=(mx, my)))
+      current_item = 'player spawn'
     else:
       current_item = 'None'
 
     ui_text = (
-      f"Mode: {mode.upper()} (TAB) | Selected: {current_item} (Scroll) | "
+      f"Mode: {mode.upper()} (TAB: Next) | Selected: {current_item} (Scroll) | "
       "Left: Place | Right: Delete | Arrows/A-D: Camera | Middle-drag: Pan | S: Save | L: Load"
-    )
+    ) 
     text_surf = font.render(ui_text, True, (255, 255, 255))
     screen.blit(text_surf, (10, 10))
     pygame.display.update() 
