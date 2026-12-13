@@ -9,7 +9,7 @@ pygame.init()
 
 clock = pygame.time.Clock()
 
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
+screen = pygame.display.set_mode((WIDTH, HEIGHT)) 
 pygame.display.set_caption("Tiny Battel")  
 
 
@@ -19,8 +19,10 @@ def main():
   player_sheets = loading_player_sheets()
   monster_sheets = loading_monsters()
   
-  all_sprites = pygame.sprite.Group()
-  player = Player((200, 500), player_sheets, all_sprites)
+  all_sprites = pygame.sprite.Group() 
+  player = Player((200, 500), player_sheets, all_sprites) 
+  monster1 = Monster((200,700), monster_sheets['flying eye'], all_sprites) 
+  
   
   
   while True:
