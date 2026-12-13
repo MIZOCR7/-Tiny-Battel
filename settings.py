@@ -8,15 +8,15 @@ HEIGHT = 720
 PLAYER_STATES = ['Attack', 'Death', 'Idle', 'Run', 'Take Hit', 'Jump'] 
 
 MONSTERS_STATES = {
-  'flying eye': ['Attack', 'Death', 'Flight', 'Take Hit'],
+  'flying eye': ['Attack', 'Death', 'Idle', 'Run', 'Flight', 'Take Hit'], 
   'goblin': ['Attack', 'Death', 'Idle', 'Run', 'Take Hit'],
   'mushroom': ['Attack', 'Death', 'Idle', 'Run', 'Take Hit'],
-  'skeleton1': ['Attack', 'Death', 'Idle', 'Shield', 'Take Hit', 'Walk'],
-  'skeleton2': ['Attack', 'Dead', 'Hit', "idle", 'React', 'Walk'], 
+  'skeleton1': ['Attack', 'Death', 'Idle', 'Shield', 'Take Hit', 'Run'],
+  'skeleton2': ['Attack', 'Dead', 'Hit', "idle", 'React', 'Run'], 
 }
 
 MONSTERS_SPEEDS = {
-  'flying eye': 7,
+  'flying eye': 260,
   'goblin': 3, 
   'mushroom': 1,
   'skeleton1': 5,

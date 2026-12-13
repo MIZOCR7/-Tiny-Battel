@@ -10,7 +10,7 @@ pygame.init()
 clock = pygame.time.Clock()
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT)) 
-pygame.display.set_caption("Tiny Battel")  
+pygame.display.set_caption("Tiny Battel") 
 
 
 
@@ -21,7 +21,9 @@ def main():
   
   all_sprites = pygame.sprite.Group() 
   player = Player((200, 500), player_sheets, all_sprites) 
-  monster1 = Monster((200,700), monster_sheets['flying eye'], all_sprites) 
+  
+  monster1 = Monster((200, 0), monster_sheets, all_sprites, monster_type='skeleton1')
+  monster2 = Monster((400, 0), monster_sheets, all_sprites, monster_type='goblin')
   
   
   
