@@ -29,6 +29,14 @@ class Monster(AnimatedSprites):
     self.on_ground = True 
     self.timer = 0 
     
+    
+    self.hitbox = self.image.get_rect(midbottom=self.rect.midbottom)
+    if monster_type == 'goblin':
+      self.hitbox.inflate_ip(-100, -10)  
+      self.hitbox.midbottom = self.rect.midbottom 
+ 
+    
+    
     self.is_flying = monster_type in ('flying eye',) 
     if self.is_flying:
       self.hover_y = 500 
@@ -43,6 +51,10 @@ class Monster(AnimatedSprites):
     }
     
     self.change_state('Run') 
+    
+    self.attack_cooldown = 0
+    
+    
     
   
   def change_state(self, new_state):
@@ -123,8 +135,6 @@ class Monster(AnimatedSprites):
       self.facing_right = self.direction > 0
     
     self.pos.x += self.direction * self.speed * dt 
-    half_w = self.rect.width // 2 
-    self.pos.x = max(half_w, min(WIDTH - half_w, self.pos.x)) 
     
     if not self.is_flying: 
       self.y_vel += self.gravity * dt
@@ -135,12 +145,35 @@ class Monster(AnimatedSprites):
         self.on_ground = True 
     
     self.rect.midbottom = (round(self.pos.x), round(self.pos.y)) 
+    self.hitbox.midbottom = self.rect.midbottom 
+        
+    player_box = getattr(self.player, 'hitbox', self.player.rect) 
+    if (self.hitbox.colliderect(player_box)
+        and player_box.bottom > self.hitbox.top + 12):
+      if self.hitbox.centerx < player_box.centerx: 
+        self.hitbox.right = player_box.left 
+      else:
+        self.hitbox.left = player_box.right 
+        
+    self.pos.x = self.hitbox.midbottom[0]
+    self.pos.x = max(0, min(WIDTH, self.pos.x))
+    self.rect.midbottom = (round(self.pos.x), round(self.pos.y))
+    self.hitbox.midbottom = self.rect.midbottom 
+    
+    
     
   
   def update(self, dt):
     behavoir = self.behaviors.get(self.monster_type, self.ai_patrol_chase)
     behavoir(dt) 
     self.move(dt)
+    if self.attack_cooldown > 0:
+      self.attack_cooldown -= dt 
+    player_box = getattr(self.player, 'hitbox', self.player.rect)
+    if self.state == 'Attack' and self.hitbox.colliderect(player_box):
+      if self.attack_cooldown <= 0: 
+        self.attack_cooldown = 1.0
+      
     super().update(dt)       
   
   

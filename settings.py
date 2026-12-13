@@ -18,7 +18,7 @@ MONSTERS_STATES = {
 MONSTERS_SPEEDS = {
   'flying eye': 120 - 50,
   'goblin': 250 - 50,
-  'mushroom': 60 - 50,
+  'mushroom': 50,
   'skeleton1': 130 - 50,
   'skeleton2': 180 - 50,
 }
