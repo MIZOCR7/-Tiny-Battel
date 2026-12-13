@@ -34,7 +34,9 @@ class Player(AnimatedSprites):
     keys = pygame.key.get_pressed()
     self.direction = 0
     state = 'Idle'
-
+    
+    
+    
     if keys[pygame.K_d]:
       self.direction = 1
       self.facing_right = True

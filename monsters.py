@@ -183,7 +183,14 @@ class Monster(AnimatedSprites):
           self.pos.y = self.rect.midbottom[1]
     
     
-    
+  
+  def get_hit(self):
+    if self.player.state == 'Attack' and self.player.hitbox.colliderect(self.rect):
+      self.health -= 1 
+    if self.health <= 0: 
+      self.set_state('Death')
+  
+  
   
   def update(self, dt):
     behavoir = self.behaviors.get(self.monster_type, self.ai_patrol_chase)
@@ -195,7 +202,7 @@ class Monster(AnimatedSprites):
     if self.state == 'Attack' and self.hitbox.colliderect(player_box):
       if self.attack_cooldown <= 0: 
         self.attack_cooldown = 1.0
-      
+    self.get_hit()
     super().update(dt)       
   
   
