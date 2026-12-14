@@ -1,1 +1,9 @@
-https://zerie.itch.io/tiny-rpg-character-asset-pack
+
+
+
+
+
+
+
+
+some assets I forgot where are the rest :) : https://zerie.itch.io/tiny-rpg-character-asset-pack
