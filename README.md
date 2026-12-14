@@ -78,3 +78,13 @@ Run `python leveleditor.py` to open the editor.
 - **Middle mouse button + drag**: Pan the camera
 - **S**: Save the level
 - **L**: Load the level
+
+<img width="1503" height="937" alt="Screenshot 2026-12-14 130721" src="https://github.com/user-attachments/assets/1426bdc9-4acf-42ad-8a08-442fad8910e9" />
+<img width="1497" height="936" alt="Screenshot 2026-12-13 220630" src="https://github.com/user-attachments/assets/3f442eed-9159-4433-b69e-807799c295d9" />
+<img width="1197" height="749" alt="Screenshot 2026-12-09 101411" src="https://github.com/user-attachments/assets/0187d924-c460-4e1d-94bd-9e15f9335363" />
+<img width="1210" height="774" alt="Screenshot 2026-12-08 103353" src="https://github.com/user-attachments/assets/c23ccd6e-6a01-4367-b3c7-ff29bde8a1c4" />
+<img width="1138" height="286" alt="Screenshot 2026-12-07 104650" src="https://github.com/user-attachments/assets/fcfbaa06-c14f-430d-b98c-657d25a8a63f" />
+<img width="1284" height="750" alt="Screenshot 2026-12-07 093335" src="https://github.com/user-attachments/assets/4cfc1582-8039-41bb-996f-bd4d849f327e" />
+<img width="1274" height="750" alt="Screenshot 2026-12-04 212023" src="https://github.com/user-attachments/assets/4cb39629-f204-4280-8d00-c7375b6623d3" />
+<img width="1491" height="941" alt="Screenshot 2026-12-13 221855" src="https://github.com/user-attachments/assets/87728a3b-bb4b-4e23-8260-1f8bc03242a1" />
+
