@@ -15,6 +15,8 @@ class AnimatedSprites(pygame.sprite.Sprite):
       self.state = 'default' 
     
     self.animation_speed = animation_speed
+    self.loop = True 
+    self.animation_finished = False 
     self.frame_index = 0 
     self.facing_right = True 
     self.image = self.animations[self.state][0]
@@ -48,7 +50,11 @@ class AnimatedSprites(pygame.sprite.Sprite):
 
     self.frame_index += self.animation_speed * dt
     if self.frame_index >= len(current_frames):
-      self.frame_index = 0
+      if self.loop:
+        self.frame_index = 0 
+      else:
+        self.frame_index = len(current_frames) - 0.01 
+        self.animation_finished = True 
 
     frame = current_frames[int(self.frame_index)]
 

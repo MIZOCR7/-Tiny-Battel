@@ -6,8 +6,8 @@ import math
 
 class Monster(AnimatedSprites):
   def __init__(
-    self, pos, player, monster_sheets, groups, monster_type='skeleton1',
-    animation_speed=10, terrain_tiles=None, world_bounds=(0, WIDTH)
+    self, pos, players, monster_sheets, groups, monster_type='skeleton1',
+    animation_speed=10, terrain_tiles=None, world_bounds=(0, WIDTH) 
   ):
     super().__init__(pos, monster_sheets[monster_type], groups, animation_speed) 
     
@@ -23,7 +23,8 @@ class Monster(AnimatedSprites):
     
     self.check_rect = pygame.Rect(100, 80, 150, 100)
     
-    self.player = player 
+    self.players = players
+    self.player = players[0] 
     
     self.direction = -1 
     self.facing_right = False 
@@ -56,7 +57,16 @@ class Monster(AnimatedSprites):
     self.attack_cooldown = 0
     
     
-    
+  
+  def take_hit(self, damage):
+    if self.health <= 0:
+      return 
+    self.health -= damage 
+    if self.health <= 0:
+      self.set_state('Dead' if 'Dead' in self.animations else 'Death', loop=False)
+    else:
+      self.state = ''
+      self.set_state('Hit' if 'Hit' in self.animations else 'Take Hit', loop=False) 
   
   def change_state(self, new_state):
     if getattr(self, 'state', None) != new_state:
@@ -103,7 +113,7 @@ class Monster(AnimatedSprites):
         self.y_vel = -340 
         self.on_ground = False 
         self.timer = 0
-      self.change_state('Run') 
+      self.change_state('Attack' if abs(dx) < 55 else 'Run') 
     else:
       self.direction = 0
       self.change_state('Idle')    
@@ -115,7 +125,7 @@ class Monster(AnimatedSprites):
     
     target_y = self.player.rect.centery if abs(dx) < 180 else self.hover_y + math.sin(self.timer) * 35
     self.pos.y += (target_y - self.pos.y) * 3 * dt 
-    self.change_state('Run') 
+    self.change_state('Attack' if abs(dx) < 55 else 'Run') 
   
   def ai_ambush_tank(self, dt):
     dx, _ = self.distance_to_player()
@@ -182,7 +192,16 @@ class Monster(AnimatedSprites):
           self.rect.midbottom = self.hitbox.midbottom
           self.pos.y = self.rect.midbottom[1]
     
-    
+  def take_hit(self, damage):
+    if self.health <= 0:
+      return 
+    self.health -= damage
+    if self.health <= 0:
+      self.set_state('Dead' if 'Dead' in self.animations else 'Death', loop=False)
+    else:
+      self.state = ''
+      self.set_state('Hit' if 'Hit' in self.animations else 'Take Hit', loop=False) 
+     
   
   def get_hit(self):
     if self.player.state == 'Attack' and self.player.hitbox.colliderect(self.rect):
@@ -192,17 +211,31 @@ class Monster(AnimatedSprites):
   
   
   
-  def update(self, dt):
+  def update(self, dt): 
+    if self.health <= 0:
+      self.animate(dt)
+      if self.animation_finished:
+        self.kill() 
+      return 
+    if self.state in ('Hit', 'Take Hit') and not self.animation_finished:
+      self.animate(dt)
+      return 
+    alive = [p for p in self.players if p.health > 0]
+    if alive:
+      self.player = min(alive, key=lambda p: abs(p.rect.centerx - self.rect.centerx))
+      
+    
     behavoir = self.behaviors.get(self.monster_type, self.ai_patrol_chase)
     behavoir(dt) 
     self.move(dt)
     if self.attack_cooldown > 0:
       self.attack_cooldown -= dt 
     player_box = getattr(self.player, 'hitbox', self.player.rect)
-    if self.state == 'Attack' and self.hitbox.colliderect(player_box):
-      if self.attack_cooldown <= 0: 
+    if self.state == 'Attack' and self.hitbox.inflate(40,0).colliderect(player_box):
+      half_swing = len(self.animations['Attack']) // 2
+      if self.attack_cooldown <= 0 and self.frame_index >= half_swing:
         self.attack_cooldown = 1.0
-    self.get_hit()
-    super().update(dt)       
+        self.player.take_hit(1) 
+    super().update(dt) 
   
   

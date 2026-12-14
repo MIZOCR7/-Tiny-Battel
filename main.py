@@ -1,5 +1,5 @@
 import pygame, sys, json
-from settings import WIDTH, HEIGHT
+from settings import WIDTH, HEIGHT, P1_KEYS, P2_KEYS
 from player import Player
 from support import loading_monsters, loading_player_sheets, loading_props, loading_terrain_tiles
 from monsters import Monster
@@ -12,13 +12,14 @@ clock = pygame.time.Clock()
 screen = pygame.display.set_mode((WIDTH, HEIGHT)) 
 pygame.display.set_caption("Tiny Battel") 
 
+font = pygame.font.SysFont('Arial', 32) 
 
 def clamp_camera(position, world_start, world_end, viewport_size):
   return max(world_start, min(max(world_start, world_end - viewport_size), position))
 
 
 def main():
-  player1_sheets = loading_player_sheets('knight')
+  player1_sheets = loading_player_sheets('knight') 
   player2_sheets = loading_player_sheets('player2')
   monster_sheets = loading_monsters()
   with open("level_1.json", "r") as level_file:
@@ -46,19 +47,22 @@ def main():
     world_right, world_bottom = WIDTH, HEIGHT
   world_bounds = (world_left, world_right)
   
-  all_sprites = pygame.sprite.Group() 
+  all_sprites = pygame.sprite.Group()  
   monsters_group = pygame.sprite.Group()
+  spawn = level_data.get('player') or {'x': 200, 'y': 400}
   player = Player(
-    (200, 400), player1_sheets, all_sprites, monsters_group,
-    terrain_tiles=terrain_tiles, world_bounds=world_bounds 
+    (spawn['x'], spawn['y']), player1_sheets, all_sprites, monsters_group,
+    terrain_tiles=terrain_tiles, world_bounds=world_bounds, controls=P1_KEYS
   ) 
   player2 = Player(
-    (400, 400), player2_sheets, all_sprites, monsters_group, terrain_tiles=terrain_tiles, world_bounds=world_bounds) 
+    (spawn['x'] + 70, spawn['y']), player2_sheets, all_sprites, monsters_group, terrain_tiles=terrain_tiles, world_bounds=world_bounds, controls=P2_KEYS
+    )   
+  players = [player, player2]
   
   for monster_data in level_data.get("monsters", []): 
     Monster(
       (monster_data["x"], monster_data["y"]),
-      player, 
+      players, 
       monster_sheets,
       (all_sprites, monsters_group),
       monster_type=monster_data["type"],
@@ -72,29 +76,69 @@ def main():
   ]
 
   while True:
-    dt = clock.tick(60) / 1000 
+    dt = min(clock.tick(60) / 1000, 1 / 30) 
     
     for event in pygame.event.get():
       if event.type == pygame.QUIT:
         sys.exit() 
         break
+      if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+        return 
+      
+    for p in players:
+      if p.rect.top > world_bottom:
+        p.health = 0 
+    for monster in list(monsters_group):
+      if monster.rect.top > world_bottom:
+        monster.kill() 
+        
+    alive = [p for p in players if p.health > 0] 
+    if len(alive) == 2:
+      for p, other in ((player, player2), (player2, player)):
+        p.world_bounds = (
+          max(world_left, other.pos.x - (WIDTH - 150)),
+          min(world_right, other.pos.x + (WIDTH - 150))
+        ) 
+    else:
+      for p in alive:
+        p.world_bounds = world_bounds 
     
-    all_sprites.update(dt)
+    if alive and monsters_group:
+      all_sprites.update(dt) 
+    elif not alive:
+      for p in players:
+        p.set_state('Death', loop=False)
+        p.animate(dt)
+        p.place_sprite() 
     
     screen.fill((30, 30, 35)) 
+    followed = alive or players 
+    centerx = sum(p.rect.centerx for p in followed) // len(followed)
+    centery = sum(p.rect.centery for p in followed) // len(followed) 
     camera_x = clamp_camera(
-      player.rect.centerx - WIDTH // 2, world_left, world_right, WIDTH
-    )
+      centerx - WIDTH // 2, world_left, world_right, WIDTH
+    ) 
     camera_y = clamp_camera(
-      player.rect.centery - HEIGHT // 2, world_top, world_bottom, HEIGHT
-    )
-
+      centery - HEIGHT // 2, world_top, world_bottom, HEIGHT 
+    ) 
+    
     for image, rect in terrain_draw_data:
       screen.blit(image, (rect.x - camera_x, rect.y - camera_y))
     for image, x, y in props:
       screen.blit(image, (x - camera_x, y - camera_y))
     for sprite in all_sprites:
-      screen.blit(sprite.image, (sprite.rect.x - camera_x, sprite.rect.y - camera_y))
+      screen.blit(sprite.image, (sprite.rect.x - camera_x, sprite.rect.y - camera_y)) 
+    
+    for number, p in enumerate(players, 1):
+      hud = f"P{number} HP:{p.health} Kills:{p.kills}" 
+      x = 20 if number == 1 else WIDTH - 320 
+      screen.blit(font.render(hud, True, (255, 255, 255)), (x, 20))
+    left = font.render(f"Monsters: {len(monsters_group)}", True, (255, 255, 255)) 
+    screen.blit(left, left.get_rect(midtop=(WIDTH // 2, 20)))
+    if not alive or not monsters_group:
+      message = 'Game Over' if not alive else "You Win!"
+      text = font.render(message + "   Press R to restart", True, (255, 255, 0)) 
+      screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT//2))) 
     
     pygame.display.update() 
   
@@ -102,4 +146,5 @@ def main():
   
 
 if __name__ == "__main__":
-  main() 
+  while True:
+    main() 

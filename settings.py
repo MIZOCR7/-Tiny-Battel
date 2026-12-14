@@ -1,11 +1,15 @@
-
+import pygame 
 
 WIDTH = 1200
 HEIGHT = 720 
-
+PLAYER_HEALTH = 10
 
 
 PLAYER_STATES = ['Attack', 'Death', 'Idle', 'Run', 'Take Hit', 'Jump'] 
+
+P1_KEYS = {'left': pygame.K_a, 'right': pygame.K_d, 'jump': pygame.K_SPACE, 'attack': pygame.K_x} 
+P2_KEYS = {'left': pygame.K_LEFT, 'right': pygame.K_RIGHT, 'jump': pygame.K_UP, 'attack': pygame.K_RETURN} 
+
 
 MONSTERS_STATES = {
   'flying eye': ['Attack', 'Death', 'Idle', 'Run', 'Flight', 'Take Hit'], 

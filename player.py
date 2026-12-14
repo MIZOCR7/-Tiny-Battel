@@ -1,19 +1,19 @@
 import pygame
 from entities import AnimatedSprites
-from settings import WIDTH
+from settings import WIDTH, PLAYER_HEALTH
 
 
 
 class Player(AnimatedSprites):
   def __init__(
     self, pos, frames, groups, monsters_group, animation_speed=10,
-    terrain_tiles=None, world_bounds=(0, WIDTH)
+    terrain_tiles=None, world_bounds=(0, WIDTH), controls=None
   ):
     super().__init__(pos, frames, groups, animation_speed) 
     self.set_state('Idle')
     
     self.monsters_group = monsters_group
-    self.terrain_tiles = terrain_tiles or []
+    self.terrain_tiles = terrain_tiles or [] 
     self.world_bounds = world_bounds
     
     self.pos = pygame.math.Vector2(self.rect.midbottom) 
@@ -23,6 +23,11 @@ class Player(AnimatedSprites):
     self.gravity = 1200
     self.jump_force = -550
     self.on_ground = False
+    
+    self.health = PLAYER_HEALTH
+    self.controls = controls
+    self.kills = 0 
+    self.already_hit = set()
     
     bounds = self.image.get_bounding_rect()
     self.foot_offset = self.image.get_height() - bounds.bottom
@@ -35,25 +40,45 @@ class Player(AnimatedSprites):
     self.direction = 0
     state = 'Idle'
     
-    
-    
-    if keys[pygame.K_d]:
+    if keys[self.controls['right']]:
       self.direction = 1
-      self.facing_right = True
+      self.facing_right = True 
       state = 'Run'
-    elif keys[pygame.K_a]:
-      self.direction = -1
-      self.facing_right = False
-      state = 'Run'
-    elif keys[pygame.K_x]:
-      state = 'Attack'
-
-    if keys[pygame.K_SPACE] and self.on_ground:
+    elif keys[self.controls['left']]:
+      self.direction = -1 
+      self.facing_right = False 
+      state = 'Run' 
+    
+    
+    if keys[self.controls['jump']] and self.on_ground:
       self.y_vel = self.jump_force
       self.on_ground = False
     
     if not self.on_ground: state = 'Jump'
-    self.set_state(state) 
+    if self.state == 'Attack' and not self.animation_finished:
+      return
+    if keys[self.controls['attack']]:
+      self.state = '' 
+      self.already_hit.clear()
+      self.set_state('Attack', loop=False) 
+    else:
+      self.set_state(state) 
+  
+  def take_hit(self, damage):
+    self.health = max(0, self.health - damage)
+    
+  def strike(self):
+    if self.state != 'Attack' or self.animation_finished:
+      return 
+    box = self.hitbox.inflate(45, 0) 
+    box.x += 22 if self.facing_right else -22 
+    for monster in self.monsters_group:
+      if monster not in self.already_hit and box.colliderect(monster.hitbox):
+        was_alive = monster.health > 0
+        monster.take_hit(1)
+        self.already_hit.add(monster)
+        if was_alive and monster.health <= 0:
+          self.kills += 1 
       
   
   def place_sprite(self):
@@ -134,7 +159,12 @@ class Player(AnimatedSprites):
     
   
   def update(self, dt):
-    self.input() 
+    if self.health > 0:
+      self.input()
+      self.strike()
+    else:
+      self.direction = 0
+      self.set_state('Death', loop=False) 
     self.apply_physics(dt) 
     super().update(dt) 
     self.place_sprite() 
