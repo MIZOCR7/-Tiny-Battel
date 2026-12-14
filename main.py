@@ -3,6 +3,7 @@ from settings import WIDTH, HEIGHT, P1_KEYS, P2_KEYS
 from player import Player
 from support import loading_monsters, loading_player_sheets, loading_props, loading_terrain_tiles
 from monsters import Monster
+from proposal import proposal 
 
 
 pygame.init() 
@@ -19,8 +20,15 @@ def clamp_camera(position, world_start, world_end, viewport_size):
 
 
 def main():
+  
+  player1_head = pygame.image.load('assets/characters/HUD/player1.png') 
+  player2_head = pygame.image.load('assets/characters/HUD/player2.png')
+  player1_head_rect = player1_head.get_rect(topleft=(20, 20))
+  player2_head_rect = player2_head.get_rect(topright=(WIDTH - 20, 20)) 
+  
+  
   player1_sheets = loading_player_sheets('knight') 
-  player2_sheets = loading_player_sheets('player2')
+  player2_sheets = loading_player_sheets('player2') 
   monster_sheets = loading_monsters()
   with open("level_1.json", "r") as level_file:
     level_data = json.load(level_file)
@@ -41,7 +49,7 @@ def main():
     world_left = min(tile.left for tile in terrain_tiles)
     world_top = min(tile.top for tile in terrain_tiles)
     world_right = max(tile.right for tile in terrain_tiles)
-    world_bottom = max(tile.bottom for tile in terrain_tiles)
+    world_bottom = max(tile.bottom for tile in terrain_tiles) + 1000 
   else:
     world_left, world_top = 0, 0
     world_right, world_bottom = WIDTH, HEIGHT
@@ -75,8 +83,12 @@ def main():
     for prop_data in level_data.get("props", [])
   ]
 
+  proposal_scene = proposal()
   while True:
     dt = min(clock.tick(60) / 1000, 1 / 30) 
+    
+    
+    
     
     for event in pygame.event.get():
       if event.type == pygame.QUIT:
@@ -103,13 +115,22 @@ def main():
       for p in alive:
         p.world_bounds = world_bounds 
     
-    if alive and monsters_group:
+    both_alive = len(alive) == 2
+    won = both_alive and not monsters_group
+    if both_alive and monsters_group: 
       all_sprites.update(dt) 
-    elif not alive:
+    elif not both_alive:
       for p in players:
-        p.set_state('Death', loop=False)
-        p.animate(dt)
-        p.place_sprite() 
+        if p.health <= 0: 
+          p.set_state('Death', loop=False)
+          p.animate(dt)
+          p.place_sprite() 
+      for monster in monsters_group:
+        if monster.health > 0:
+          monster.set_state("Idle")
+          monster.animate(dt) 
+    else:
+      proposal_scene.update(dt) 
     
     screen.fill((30, 30, 35)) 
     followed = alive or players 
@@ -128,17 +149,37 @@ def main():
       screen.blit(image, (x - camera_x, y - camera_y))
     for sprite in all_sprites:
       screen.blit(sprite.image, (sprite.rect.x - camera_x, sprite.rect.y - camera_y)) 
+      
+      
+    p1_spacing = player1_head.get_width() + 8
+    for i in range(max(0, player.health)):
+      screen.blit(player1_head, (player1_head_rect.x + i * p1_spacing, player1_head_rect.y)) 
     
-    for number, p in enumerate(players, 1):
-      hud = f"P{number} HP:{p.health} Kills:{p.kills}" 
-      x = 20 if number == 1 else WIDTH - 320 
-      screen.blit(font.render(hud, True, (255, 255, 255)), (x, 20))
+    p2_spacing = player2_head.get_width() + 8
+    for i in range(max(0, player2.health)):
+      screen.blit(player2_head, (player2_head_rect.x - i * p2_spacing, player2_head_rect.y)) 
+      
+    p1_kills = font.render(f"Kills: {player.kills}", True, (255, 255, 255)) 
+    p2_kills = font.render(f"Kills: {player2.kills}", True, (255, 255, 255)) 
+    screen.blit(p1_kills, (20, player1_head_rect.bottom + 8)) 
+    screen.blit(p2_kills, p2_kills.get_rect(topright=(WIDTH - 20, player2_head_rect.bottom + 8))) 
+
     left = font.render(f"Monsters: {len(monsters_group)}", True, (255, 255, 255)) 
-    screen.blit(left, left.get_rect(midtop=(WIDTH // 2, 20)))
-    if not alive or not monsters_group:
+    screen.blit(left, left.get_rect(midtop=(WIDTH // 2, 20))) 
+    
+    
+    
+    if not alive or not monsters_group: 
       message = 'Game Over' if not alive else "You Win!"
       text = font.render(message + "   Press R to restart", True, (255, 255, 0)) 
       screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT//2))) 
+    
+    if won:
+      proposal_scene.draw(screen, font)
+    elif not both_alive:
+      text = font.render("Game Over - you both must survive! Press R to restart", True, (255, 255, 0)) 
+      
+      screen.blit(text, text.get_rect(center=(WIDTH//2, HEIGHT//2))) 
     
     pygame.display.update() 
   

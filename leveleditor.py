@@ -26,7 +26,7 @@ for monster_type, sheets in monster_sheets.items():
     preview.set_state('Idle')
     preview.animate(0)
     monster_previews[monster_type] = preview.image
-player_preview_sprite = AnimatedSprites((0, 0), loading_player_sheets(), pygame.sprite.Group())
+player_preview_sprite = AnimatedSprites((0, 0), loading_player_sheets('knight'), pygame.sprite.Group()) 
 player_preview_sprite.set_state('Idle')
 player_preview_sprite.animate(0)
 player_preview = player_preview_sprite.image
@@ -34,7 +34,7 @@ player_preview = player_preview_sprite.image
 terrain_keys = list(terrain_dict.keys())
 prop_keys = list(props_dict.keys()) 
 monster_keys = list(monster_previews.keys())
-
+ 
   
 
 def save_level(

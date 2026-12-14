@@ -33,9 +33,14 @@ class Monster(AnimatedSprites):
     self.timer = 0 
     
     
-    self.hitbox = self.image.get_rect(midbottom=self.rect.midbottom)
+    body = self.animations['Idle'][0]
+    width = min(body.get_width(), int(body.get_height() * 0.6))
+    self.hitbox = pygame.Rect(0, 0, width, body.get_height())
+    self.hitbox.midbottom = self.rect.midbottom 
+    
+    
     if monster_type == 'goblin':
-      self.hitbox.inflate_ip(-100, -10)  
+      self.hitbox.inflate_ip(0, -10)
       self.hitbox.midbottom = self.rect.midbottom 
  
     
@@ -226,12 +231,17 @@ class Monster(AnimatedSprites):
       
     
     behavoir = self.behaviors.get(self.monster_type, self.ai_patrol_chase)
-    behavoir(dt) 
+    if alive and self.hitbox.inflate(60,0).colliderect(self.player.hitbox):
+      self.direction = 0
+      self.facing_right = self.player.hitbox.centerx > self.hitbox.centerx
+      self.change_state("Attack")
+    else:
+      behavoir(dt) 
     self.move(dt)
     if self.attack_cooldown > 0:
       self.attack_cooldown -= dt 
     player_box = getattr(self.player, 'hitbox', self.player.rect)
-    if self.state == 'Attack' and self.hitbox.inflate(40,0).colliderect(player_box):
+    if self.state == 'Attack' and self.hitbox.inflate(60,0).colliderect(player_box):
       half_swing = len(self.animations['Attack']) // 2
       if self.attack_cooldown <= 0 and self.frame_index >= half_swing:
         self.attack_cooldown = 1.0
